@@ -8,7 +8,10 @@ import type {
   BuildRequest,
   DroppedPathInfo,
   EnvStatus,
+  FlutterBuildRequest,
   GradleTaskGroup,
+  IosBuildRequest,
+  IosSigningIdentity,
   JksGenerateRequest,
   JksInfoResult,
   JksInspectRequest,
@@ -32,6 +35,9 @@ export const api = {
   openAndroidProject: (path: string) =>
     invoke<ProjectInfo>("open_android_project", { path }),
 
+  listIosSigningIdentities: () =>
+    invoke<IosSigningIdentity[]>("list_ios_signing_identities"),
+
   removeRecentProject: (path: string) =>
     invoke<AppConfig>("remove_recent_project", { path }),
 
@@ -50,11 +56,13 @@ export const api = {
   saveEnvConfig: (
     customJavaHome: string | null,
     customAndroidSdk: string | null,
+    customFlutterSdk: string | null,
     projectPath?: string | null,
   ) =>
     invoke<[AppConfig, EnvStatus]>("save_env_config", {
       customJavaHome,
       customAndroidSdk,
+      customFlutterSdk,
       projectPath: projectPath ?? null,
     }),
 
@@ -71,6 +79,12 @@ export const api = {
 
   startBuild: (request: BuildRequest) =>
     invoke<string>("start_build", { request }),
+
+  startIosBuild: (request: IosBuildRequest) =>
+    invoke<string>("start_ios_build", { request }),
+
+  startFlutterBuild: (request: FlutterBuildRequest) =>
+    invoke<string>("start_flutter_build", { request }),
 
   cancelBuild: (buildId: string) =>
     invoke<void>("cancel_build", { buildId }),

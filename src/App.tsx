@@ -6,6 +6,8 @@ import { BuildToolbar } from "./components/BuildToolbar";
 import { LogTerminal } from "./components/LogTerminal";
 import { ArtifactPanel } from "./components/ArtifactPanel";
 import { GradleTasksPanel } from "./components/GradleTasksPanel";
+import { IosTasksPanel } from "./components/IosTasksPanel";
+import { FlutterTasksPanel } from "./components/FlutterTasksPanel";
 import { EnvSettingsModal } from "./components/EnvSettingsModal";
 import { KeystoreModal } from "./components/KeystoreModal";
 import { useAppStore } from "./store/useAppStore";
@@ -109,6 +111,8 @@ export default function App() {
                   <ArtifactPanel />
                 </div>
                 <GradleTasksPanel />
+                <IosTasksPanel />
+                <FlutterTasksPanel />
               </div>
             </>
           ) : (
@@ -132,7 +136,7 @@ export default function App() {
                 transition={{ duration: 0.55, delay: 0.08, ease: APPLE_EASE }}
                 className="relative bg-gradient-to-b from-white to-slate-300 bg-clip-text text-2xl font-semibold tracking-tight text-transparent"
               >
-                无需 Android Studio，直接打包 Android 项目
+                无需打开 IDE，直接打包 Android / iOS / Flutter
               </motion.h2>
 
               <motion.p
@@ -141,8 +145,8 @@ export default function App() {
                 transition={{ duration: 0.55, delay: 0.16, ease: APPLE_EASE }}
                 className="relative mt-3 max-w-lg text-sm leading-relaxed text-slate-400"
               >
-                导入或直接拖入本地 Android Gradle 工程文件夹，即可一键构建 APK / AAB、实时查看与中断构建日志、
-                快速定位输出包，并内置 JKS 签名证书生成、Hash Key 查看与便携 JDK 一键安装。
+                导入或直接拖入本地 Android、iOS（Swift/OC）或 Flutter 工程目录，即可一键打包
+                APK / AAB / IPA、实时查看与中断构建日志、快速定位输出包，并内置 JKS 证书与便携 JDK 工具。
               </motion.p>
 
               <motion.div

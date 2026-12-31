@@ -240,7 +240,9 @@ export function GradleTasksPanel() {
 
   return (
     <AnimatePresence initial={false}>
-      {gradleTasksPanelOpen && currentProject && (
+      {gradleTasksPanelOpen &&
+        currentProject &&
+        currentProject.projectKind === "android" && (
         <motion.aside
           key="gradle-tasks-panel"
           initial={{ width: 0, opacity: 0 }}

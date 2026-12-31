@@ -320,6 +320,7 @@ pub async fn install_portable_jdk(
         &app,
         Some(java_home_str.clone()),
         current_cfg.custom_android_sdk,
+        current_cfg.custom_flutter_sdk,
     )?;
 
     let cfg_clone = updated_cfg.clone();
@@ -328,6 +329,7 @@ pub async fn install_portable_jdk(
         detect_environment(
             cfg_clone.custom_java_home.as_deref(),
             cfg_clone.custom_android_sdk.as_deref(),
+            cfg_clone.custom_flutter_sdk.as_deref(),
             project_path.as_deref().map(Path::new),
             Some(&toolchains_dir),
         )
@@ -539,6 +541,7 @@ pub async fn install_cmdline_tools(
     let pre_env = detect_environment(
         current_cfg.custom_java_home.as_deref(),
         current_cfg.custom_android_sdk.as_deref(),
+        current_cfg.custom_flutter_sdk.as_deref(),
         project_path.as_deref().map(Path::new),
         Some(&root),
     );
@@ -563,6 +566,7 @@ pub async fn install_cmdline_tools(
         &app,
         current_cfg.custom_java_home,
         Some(sdk_root_str),
+        current_cfg.custom_flutter_sdk,
     )?;
 
     let cfg_clone = updated_cfg.clone();
@@ -571,6 +575,7 @@ pub async fn install_cmdline_tools(
         detect_environment(
             cfg_clone.custom_java_home.as_deref(),
             cfg_clone.custom_android_sdk.as_deref(),
+            cfg_clone.custom_flutter_sdk.as_deref(),
             project_path.as_deref().map(Path::new),
             Some(&toolchains_dir),
         )

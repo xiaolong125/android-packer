@@ -308,7 +308,7 @@ mod tests {
 
     #[test]
     fn generates_and_inspects_real_jks_with_overwrite_guard() {
-        let env = detect_environment(None, None, None, None);
+        let env = detect_environment(None, None, None, None, None);
         let keytool = env
             .keytool_path
             .expect("local JDK keytool should be detected");

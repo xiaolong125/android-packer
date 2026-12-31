@@ -79,7 +79,15 @@ export function ArtifactPanel() {
 
             <div className="grid grid-cols-1 gap-2.5">
               {artifacts.map((art, index) => {
-                const isAab = art.format.toLowerCase() === "aab";
+                const fmt = art.format.toLowerCase();
+                const badgeClass =
+                  fmt === "aab"
+                    ? "bg-violet-500/15 text-violet-300 ring-1 ring-violet-400/35"
+                    : fmt === "ipa"
+                      ? "bg-sky-500/15 text-sky-300 ring-1 ring-sky-400/35"
+                      : fmt === "xcarchive"
+                        ? "bg-indigo-500/15 text-indigo-300 ring-1 ring-indigo-400/35"
+                        : "bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/35";
                 return (
                   <motion.div
                     key={art.filePath}
@@ -94,11 +102,7 @@ export function ArtifactPanel() {
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       <span
-                        className={`shrink-0 rounded-md px-2.5 py-1 text-xs font-bold uppercase ${
-                          isAab
-                            ? "bg-violet-500/15 text-violet-300 ring-1 ring-violet-400/35"
-                            : "bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/35"
-                        }`}
+                        className={`shrink-0 rounded-md px-2.5 py-1 text-xs font-bold uppercase ${badgeClass}`}
                       >
                         {art.format}
                       </span>

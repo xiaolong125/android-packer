@@ -16,6 +16,7 @@ pub async fn check_environment(
         detect_environment(
             cfg.custom_java_home.as_deref(),
             cfg.custom_android_sdk.as_deref(),
+            cfg.custom_flutter_sdk.as_deref(),
             project_path.as_deref().map(Path::new),
             tc_dir.as_deref(),
         )
@@ -29,15 +30,22 @@ pub async fn save_env_config(
     app: AppHandle,
     custom_java_home: Option<String>,
     custom_android_sdk: Option<String>,
+    custom_flutter_sdk: Option<String>,
     project_path: Option<String>,
 ) -> Result<(AppConfig, EnvStatus), String> {
-    let cfg = config::update_env_overrides(&app, custom_java_home, custom_android_sdk)?;
+    let cfg = config::update_env_overrides(
+        &app,
+        custom_java_home,
+        custom_android_sdk,
+        custom_flutter_sdk,
+    )?;
     let cfg_clone = cfg.clone();
     let tc_dir = toolchain_installer::toolchains_root(&app).ok();
     let env_status = tauri::async_runtime::spawn_blocking(move || {
         detect_environment(
             cfg_clone.custom_java_home.as_deref(),
             cfg_clone.custom_android_sdk.as_deref(),
+            cfg_clone.custom_flutter_sdk.as_deref(),
             project_path.as_deref().map(Path::new),
             tc_dir.as_deref(),
         )

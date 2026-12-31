@@ -2,10 +2,11 @@ use crate::core::config;
 use crate::core::env_detector::detect_environment;
 use crate::core::gradle_parser::{
     extract_project_signing_configs, fetch_all_gradle_tasks, refresh_variants_via_gradle,
-    scan_project,
 };
+use crate::core::ios_flutter;
 use crate::models::{
-    AppConfig, DroppedPathInfo, GradleTaskGroup, ProjectInfo, ProjectSigningConfig,
+    AppConfig, DroppedPathInfo, GradleTaskGroup, IosSigningIdentity, ProjectInfo,
+    ProjectSigningConfig,
 };
 use std::path::Path;
 use tauri::AppHandle;
@@ -37,10 +38,27 @@ pub fn get_app_config(app: AppHandle) -> AppConfig {
 }
 
 #[tauri::command]
-pub fn open_android_project(app: AppHandle, path: String) -> Result<ProjectInfo, String> {
-    let project_info = scan_project(Path::new(&path))?;
-    let _ = config::upsert_recent_project(&app, &project_info.path, &project_info.name);
+pub async fn open_android_project(app: AppHandle, path: String) -> Result<ProjectInfo, String> {
+    let project_info = tauri::async_runtime::spawn_blocking(move || {
+        ios_flutter::scan_any_project(Path::new(&path))
+    })
+    .await
+    .map_err(|e| format!("扫描项目异常: {}", e))??;
+
+    let _ = config::upsert_recent_project(
+        &app,
+        &project_info.path,
+        &project_info.name,
+        &project_info.project_kind,
+    );
     Ok(project_info)
+}
+
+#[tauri::command]
+pub async fn list_ios_signing_identities() -> Result<Vec<IosSigningIdentity>, String> {
+    tauri::async_runtime::spawn_blocking(ios_flutter::list_ios_signing_identities)
+        .await
+        .map_err(|e| format!("读取 iOS 签名证书失败: {}", e))
 }
 
 #[tauri::command]
@@ -64,6 +82,7 @@ pub async fn sync_module_variants(
     let env_status = detect_environment(
         cfg.custom_java_home.as_deref(),
         cfg.custom_android_sdk.as_deref(),
+        cfg.custom_flutter_sdk.as_deref(),
         Some(Path::new(&project_path)),
         tc_dir.as_deref(),
     );
@@ -86,6 +105,7 @@ pub async fn list_gradle_tasks(
     let env_status = detect_environment(
         cfg.custom_java_home.as_deref(),
         cfg.custom_android_sdk.as_deref(),
+        cfg.custom_flutter_sdk.as_deref(),
         Some(Path::new(&project_path)),
         tc_dir.as_deref(),
     );

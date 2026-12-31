@@ -7,6 +7,8 @@ pub struct AppConfig {
     pub recent_projects: Vec<SavedProject>,
     pub custom_java_home: Option<String>,
     pub custom_android_sdk: Option<String>,
+    #[serde(default)]
+    pub custom_flutter_sdk: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -15,6 +17,12 @@ pub struct SavedProject {
     pub path: String,
     pub name: String,
     pub last_opened: i64,
+    #[serde(default = "default_project_kind")]
+    pub kind: String,
+}
+
+fn default_project_kind() -> String {
+    "android".to_string()
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -35,6 +43,12 @@ pub struct EnvStatus {
     pub android_sdk: Option<String>,
     pub android_sdk_source: Option<String>,
     pub detected_jdks: Vec<DetectedJdk>,
+    pub flutter_path: Option<String>,
+    pub flutter_version: Option<String>,
+    pub flutter_source: Option<String>,
+    pub xcode_version: Option<String>,
+    pub pod_path: Option<String>,
+    pub host_os: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -58,13 +72,40 @@ pub struct AndroidModule {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct IosProjectMeta {
+    pub workspace_path: Option<String>,
+    pub xcodeproj_path: Option<String>,
+    pub has_podfile: bool,
+    pub podfile_dir: Option<String>,
+    pub schemes: Vec<String>,
+    pub configurations: Vec<String>,
+    pub detected_team_id: Option<String>,
+    pub bundle_id: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FlutterProjectMeta {
+    pub package_name: String,
+    pub version: Option<String>,
+    pub has_android: bool,
+    pub has_ios: bool,
+    pub flavors: Vec<String>,
+    pub ios_meta: Option<IosProjectMeta>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ProjectInfo {
     pub name: String,
     pub path: String,
+    pub project_kind: String,
     pub has_gradlew: bool,
     pub gradle_wrapper_version: Option<String>,
     pub local_sdk_dir: Option<String>,
     pub modules: Vec<AndroidModule>,
+    pub ios: Option<IosProjectMeta>,
+    pub flutter: Option<FlutterProjectMeta>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -212,4 +253,40 @@ pub struct GradleTaskItem {
 pub struct GradleTaskGroup {
     pub name: String,
     pub tasks: Vec<GradleTaskItem>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct IosSigningIdentity {
+    pub hash: String,
+    pub name: String,
+    pub team_id: Option<String>,
+    pub kind: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct IosBuildRequest {
+    pub project_path: String,
+    pub action: String,
+    pub workspace_path: Option<String>,
+    pub xcodeproj_path: Option<String>,
+    pub scheme: String,
+    pub configuration: String,
+    pub export_method: String,
+    pub team_id: Option<String>,
+    pub clean_first: bool,
+    pub extra_args: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FlutterBuildRequest {
+    pub project_path: String,
+    pub action: String,
+    pub flavor: Option<String>,
+    pub export_method: Option<String>,
+    pub split_per_abi: bool,
+    pub clean_first: bool,
+    pub extra_args: String,
 }

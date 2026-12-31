@@ -609,10 +609,13 @@ pub fn scan_project(project_path: &Path) -> Result<ProjectInfo, String> {
     Ok(ProjectInfo {
         name,
         path: project_path.to_string_lossy().to_string(),
+        project_kind: "android".to_string(),
         has_gradlew,
         gradle_wrapper_version,
         local_sdk_dir,
         modules,
+        ios: None,
+        flutter: None,
     })
 }
 

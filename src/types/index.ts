@@ -1,13 +1,17 @@
+export type ProjectKind = "android" | "ios" | "flutter";
+
 export interface SavedProject {
   path: string;
   name: string;
   lastOpened: number;
+  kind?: ProjectKind | string;
 }
 
 export interface AppConfig {
   recentProjects: SavedProject[];
   customJavaHome: string | null;
   customAndroidSdk: string | null;
+  customFlutterSdk: string | null;
 }
 
 export interface DetectedJdk {
@@ -24,6 +28,12 @@ export interface EnvStatus {
   androidSdk: string | null;
   androidSdkSource: string | null;
   detectedJdks: DetectedJdk[];
+  flutterPath: string | null;
+  flutterVersion: string | null;
+  flutterSource: string | null;
+  xcodeVersion: string | null;
+  podPath: string | null;
+  hostOs: "macos" | "windows" | "linux" | string;
 }
 
 export interface FlavorInfo {
@@ -41,13 +51,36 @@ export interface AndroidModule {
   source: string;
 }
 
+export interface IosProjectMeta {
+  workspacePath: string | null;
+  xcodeprojPath: string | null;
+  hasPodfile: boolean;
+  podfileDir: string | null;
+  schemes: string[];
+  configurations: string[];
+  detectedTeamId: string | null;
+  bundleId: string | null;
+}
+
+export interface FlutterProjectMeta {
+  packageName: string;
+  version: string | null;
+  hasAndroid: boolean;
+  hasIos: boolean;
+  flavors: string[];
+  iosMeta: IosProjectMeta | null;
+}
+
 export interface ProjectInfo {
   name: string;
   path: string;
+  projectKind: ProjectKind | string;
   hasGradlew: boolean;
   gradleWrapperVersion: string | null;
   localSdkDir: string | null;
   modules: AndroidModule[];
+  ios: IosProjectMeta | null;
+  flutter: FlutterProjectMeta | null;
 }
 
 export type BuildFormat = "apk" | "aab" | "both";
@@ -172,4 +205,38 @@ export interface GradleTaskItem {
 export interface GradleTaskGroup {
   name: string;
   tasks: GradleTaskItem[];
+}
+
+export interface IosSigningIdentity {
+  hash: string;
+  name: string;
+  teamId: string | null;
+  kind: "development" | "distribution" | "other" | string;
+}
+
+export type IosExportMethod = "development" | "ad-hoc" | "app-store-connect" | "enterprise";
+
+export interface IosBuildRequest {
+  projectPath: string;
+  action: "export_ipa" | "archive" | "clean" | "pod_install";
+  workspacePath: string | null;
+  xcodeprojPath: string | null;
+  scheme: string;
+  configuration: string;
+  exportMethod: IosExportMethod;
+  teamId: string | null;
+  cleanFirst: boolean;
+  extraArgs: string;
+}
+
+export type FlutterExportMethod = "development" | "ad-hoc" | "app-store" | "enterprise";
+
+export interface FlutterBuildRequest {
+  projectPath: string;
+  action: "apk_release" | "apk_debug" | "aab_release" | "ipa" | "clean" | "pub_get" | "pod_install";
+  flavor: string | null;
+  exportMethod: FlutterExportMethod | null;
+  splitPerAbi: boolean;
+  cleanFirst: boolean;
+  extraArgs: string;
 }

@@ -383,9 +383,177 @@ fn detect_android_sdk(
     (None, None)
 }
 
+fn detect_flutter(custom_flutter_sdk: Option<&str>) -> (Option<String>, Option<String>, Option<String>) {
+    let bin_name = if cfg!(windows) { "flutter.bat" } else { "flutter" };
+
+    let resolve_candidate = |raw: PathBuf| -> Option<PathBuf> {
+        if raw.is_file() {
+            return Some(raw);
+        }
+        let nested = raw.join("bin").join(bin_name);
+        if nested.is_file() {
+            return Some(nested);
+        }
+        let direct = raw.join(bin_name);
+        if direct.is_file() {
+            return Some(direct);
+        }
+        None
+    };
+
+    let mut candidates: Vec<(PathBuf, &str)> = Vec::new();
+
+    if let Some(custom) = custom_flutter_sdk {
+        let trimmed = custom.trim();
+        if !trimmed.is_empty() {
+            if let Some(p) = resolve_candidate(PathBuf::from(trimmed)) {
+                candidates.push((p, "自定义配置"));
+            }
+        }
+    }
+
+    if let Ok(fl_root) = env::var("FLUTTER_ROOT") {
+        if let Some(p) = resolve_candidate(PathBuf::from(fl_root.trim())) {
+            candidates.push((p, "环境变量 FLUTTER_ROOT"));
+        }
+    }
+
+    // Standard OS paths (especially important on macOS GUI apps where ~/.zshrc PATH is absent)
+    if let Some(home) = dirs::home_dir() {
+        let common = [
+            home.join("Documents/flutter"),
+            home.join("development/flutter"),
+            home.join("Developer/flutter"),
+            home.join("flutter"),
+            home.join("fvm/default"),
+            home.join("sdks/flutter"),
+        ];
+        for dir in common {
+            if let Some(p) = resolve_candidate(dir) {
+                candidates.push((p, "本机 Flutter SDK"));
+            }
+        }
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        for brew_p in ["/opt/homebrew/bin/flutter", "/usr/local/bin/flutter"] {
+            let p = PathBuf::from(brew_p);
+            if p.is_file() {
+                candidates.push((p, "Homebrew"));
+            }
+        }
+        // Login shell lookup fallback for macOS Finder-launched apps
+        if candidates.is_empty() {
+            if let Ok(out) = Command::new("/bin/zsh")
+                .args(["-lc", "command -v flutter"])
+                .output()
+            {
+                if out.status.success() {
+                    let s = String::from_utf8_lossy(&out.stdout).trim().to_string();
+                    if !s.is_empty() && Path::new(&s).is_file() {
+                        candidates.push((PathBuf::from(s), "Shell PATH"));
+                    }
+                }
+            }
+        }
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        for win_dir in [r"C:\src\flutter", r"C:\flutter", r"C:\Tools\flutter"] {
+            if let Some(p) = resolve_candidate(PathBuf::from(win_dir)) {
+                candidates.push((p, "本机 Flutter SDK"));
+            }
+        }
+    }
+
+    // PATH fallback via which / where
+    let lookup_cmd = if cfg!(windows) { "where" } else { "which" };
+    let mut cmd = Command::new(lookup_cmd);
+    cmd.arg("flutter");
+    #[cfg(windows)]
+    cmd.creation_flags(CREATE_NO_WINDOW);
+    if let Ok(out) = cmd.output() {
+        if out.status.success() {
+            if let Some(first_line) = String::from_utf8_lossy(&out.stdout).lines().next() {
+                let p = PathBuf::from(first_line.trim());
+                if p.is_file() {
+                    candidates.push((p, "PATH"));
+                }
+            }
+        }
+    }
+
+    if let Some((bin_path, source)) = candidates.into_iter().next() {
+        // Read Flutter version cleanly from <flutter_root>/version file (instant, <1ms, zero startup lag!)
+        let version = bin_path
+            .parent()
+            .and_then(|b| b.parent())
+            .and_then(|root| fs::read_to_string(root.join("version")).ok())
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty());
+
+        return (
+            Some(bin_path.to_string_lossy().to_string()),
+            version,
+            Some(source.to_string()),
+        );
+    }
+
+    (None, None, None)
+}
+
+fn detect_xcode_and_pod() -> (Option<String>, Option<String>) {
+    #[cfg(not(target_os = "macos"))]
+    {
+        (None, None)
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        let xcode_version = Command::new("xcodebuild")
+            .arg("-version")
+            .output()
+            .ok()
+            .filter(|o| o.status.success())
+            .and_then(|o| {
+                let s = String::from_utf8_lossy(&o.stdout);
+                s.lines().next().map(|l| l.trim().to_string())
+            });
+
+        let pod_candidates = [
+            "/opt/homebrew/bin/pod",
+            "/usr/local/bin/pod",
+            "/usr/bin/pod",
+        ];
+        let mut pod_path = pod_candidates
+            .iter()
+            .find(|p| Path::new(p).is_file())
+            .map(|s| s.to_string());
+
+        if pod_path.is_none() {
+            if let Ok(out) = Command::new("/bin/zsh")
+                .args(["-lc", "command -v pod"])
+                .output()
+            {
+                if out.status.success() {
+                    let s = String::from_utf8_lossy(&out.stdout).trim().to_string();
+                    if !s.is_empty() && Path::new(&s).is_file() {
+                        pod_path = Some(s);
+                    }
+                }
+            }
+        }
+
+        (xcode_version, pod_path)
+    }
+}
+
 pub fn detect_environment(
     custom_java_home: Option<&str>,
     custom_android_sdk: Option<&str>,
+    custom_flutter_sdk: Option<&str>,
     project_path: Option<&Path>,
     toolchains_dir: Option<&Path>,
 ) -> EnvStatus {
@@ -412,6 +580,17 @@ pub fn detect_environment(
 
     let (android_sdk, android_sdk_source) =
         detect_android_sdk(custom_android_sdk, project_path, toolchains_dir);
+    let (flutter_path, flutter_version, flutter_source) = detect_flutter(custom_flutter_sdk);
+    let (xcode_version, pod_path) = detect_xcode_and_pod();
+
+    let host_os = if cfg!(target_os = "macos") {
+        "macos"
+    } else if cfg!(target_os = "windows") {
+        "windows"
+    } else {
+        "linux"
+    }
+    .to_string();
 
     EnvStatus {
         java_home,
@@ -421,5 +600,11 @@ pub fn detect_environment(
         android_sdk,
         android_sdk_source,
         detected_jdks,
+        flutter_path,
+        flutter_version,
+        flutter_source,
+        xcode_version,
+        pod_path,
+        host_os,
     }
 }

@@ -64,15 +64,27 @@ export function BuildToolbar() {
           <h2 className="truncate text-lg font-semibold tracking-tight text-slate-100">
             {currentProject.name}
           </h2>
-          {currentProject.gradleWrapperVersion && (
-            <span className="rounded-full bg-white/[0.06] px-3 py-0.5 text-xs font-medium text-slate-300 ring-1 ring-white/[0.08]">
-              Gradle {currentProject.gradleWrapperVersion}
+          {currentProject.projectKind === "ios" ? (
+            <span className="rounded-full bg-sky-500/15 px-3 py-0.5 text-xs font-medium text-sky-300 ring-1 ring-sky-400/30">
+              iOS · Xcode
             </span>
-          )}
-          {!currentProject.hasGradlew && (
-            <span className="rounded-full bg-rose-500/15 px-3 py-0.5 text-xs font-medium text-rose-300 ring-1 ring-rose-500/30">
-              缺少 gradlew
+          ) : currentProject.projectKind === "flutter" ? (
+            <span className="rounded-full bg-cyan-500/15 px-3 py-0.5 text-xs font-medium text-cyan-300 ring-1 ring-cyan-400/30">
+              Flutter{currentProject.flutter?.version ? ` · v${currentProject.flutter.version}` : ""}
             </span>
+          ) : (
+            <>
+              {currentProject.gradleWrapperVersion && (
+                <span className="rounded-full bg-white/[0.06] px-3 py-0.5 text-xs font-medium text-slate-300 ring-1 ring-white/[0.08]">
+                  Gradle {currentProject.gradleWrapperVersion}
+                </span>
+              )}
+              {!currentProject.hasGradlew && (
+                <span className="rounded-full bg-rose-500/15 px-3 py-0.5 text-xs font-medium text-rose-300 ring-1 ring-rose-500/30">
+                  缺少 gradlew
+                </span>
+              )}
+            </>
           )}
         </div>
 
@@ -122,22 +134,24 @@ export function BuildToolbar() {
             重扫
           </motion.button>
 
-          <motion.button
-            whileTap={{ scale: 0.96 }}
-            onClick={stopDaemons}
-            disabled={isRunning}
-            title="停止 Gradle Daemon 释放内存"
-            className="liquid-glass-subtle flex h-8.5 items-center gap-1.5 rounded-xl border border-white/[0.08] px-3 text-[13px] text-slate-200 transition hover:border-rose-500/40 hover:bg-rose-500/12 hover:text-rose-300 disabled:opacity-50"
-          >
-            <PowerOff className="h-4 w-4" />
-            停 Daemon
-          </motion.button>
+          {currentProject.projectKind === "android" && (
+            <motion.button
+              whileTap={{ scale: 0.96 }}
+              onClick={stopDaemons}
+              disabled={isRunning}
+              title="停止 Gradle Daemon 释放内存"
+              className="liquid-glass-subtle flex h-8.5 items-center gap-1.5 rounded-xl border border-white/[0.08] px-3 text-[13px] text-slate-200 transition hover:border-rose-500/40 hover:bg-rose-500/12 hover:text-rose-300 disabled:opacity-50"
+            >
+              <PowerOff className="h-4 w-4" />
+              停 Daemon
+            </motion.button>
+          )}
 
           <motion.button
             whileTap={{ scale: 0.96 }}
             type="button"
             onClick={() => setShowAdvanced((v) => !v)}
-            title="配置附加 Gradle 参数或手动执行自定义任务"
+            title="配置附加构建参数"
             className={`flex h-8.5 items-center gap-1.5 rounded-xl border px-3 text-[13px] transition ${
               showAdvanced || extraArgs.trim() || customTasks.trim() || noDaemon
                 ? "border-emerald-400/40 bg-emerald-500/12 text-emerald-300"
@@ -158,7 +172,7 @@ export function BuildToolbar() {
           <motion.button
             whileTap={{ scale: 0.96 }}
             onClick={() => setGradleTasksPanelOpen(!gradleTasksPanelOpen)}
-            title="显示 / 隐藏右侧 Gradle 任务栏"
+            title="显示 / 隐藏右侧打包任务栏"
             className={`flex h-8.5 items-center gap-1.5 rounded-xl border px-3 text-[13px] transition ${
               gradleTasksPanelOpen
                 ? "border-sky-400/45 bg-sky-500/15 text-sky-300"
@@ -166,7 +180,11 @@ export function BuildToolbar() {
             }`}
           >
             <ListTree className="h-4 w-4" />
-            Gradle 任务
+            {currentProject.projectKind === "ios"
+              ? "iOS 打包"
+              : currentProject.projectKind === "flutter"
+                ? "Flutter 打包"
+                : "Gradle 任务"}
           </motion.button>
         </div>
       </div>

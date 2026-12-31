@@ -15,6 +15,7 @@ pub async fn generate_jks(
         let env_status = detect_environment(
             cfg.custom_java_home.as_deref(),
             cfg.custom_android_sdk.as_deref(),
+            cfg.custom_flutter_sdk.as_deref(),
             None,
             tc_dir.as_deref(),
         );
@@ -39,6 +40,7 @@ pub async fn inspect_jks(
         let env_status = detect_environment(
             cfg.custom_java_home.as_deref(),
             cfg.custom_android_sdk.as_deref(),
+            cfg.custom_flutter_sdk.as_deref(),
             None,
             tc_dir.as_deref(),
         );

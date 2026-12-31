@@ -7,7 +7,12 @@ import type {
   BuildFormat,
   BuildLogEvent,
   EnvStatus,
+  FlutterBuildRequest,
+  FlutterExportMethod,
   GradleTaskGroup,
+  IosBuildRequest,
+  IosExportMethod,
+  IosSigningIdentity,
   LogEntry,
   ProjectInfo,
 } from "../types";
@@ -37,6 +42,16 @@ interface AppStore {
   extraArgs: string;
   customTasks: string;
 
+  // iOS & Flutter build options
+  iosSigningIdentities: IosSigningIdentity[];
+  iosScheme: string;
+  iosConfiguration: string;
+  iosExportMethod: IosExportMethod;
+  iosTeamId: string;
+  flutterFlavor: string;
+  flutterExportMethod: FlutterExportMethod;
+  flutterSplitPerAbi: boolean;
+
   buildState: BuildState;
   activeBuildId: string | null;
   buildStartedAt: number | null;
@@ -57,8 +72,13 @@ interface AppStore {
 
   initialize: () => Promise<void>;
   refreshEnv: (projectPath?: string | null) => Promise<void>;
-  saveEnv: (javaHome: string | null, androidSdk: string | null) => Promise<void>;
+  saveEnv: (
+    javaHome: string | null,
+    androidSdk: string | null,
+    flutterSdk: string | null,
+  ) => Promise<void>;
   applyInstalledEnv: (cfg: AppConfig, env: EnvStatus) => void;
+  refreshIosIdentities: () => Promise<void>;
 
   importProjectViaDialog: () => Promise<void>;
   openProject: (path: string) => Promise<void>;
@@ -73,9 +93,18 @@ interface AppStore {
   setNoDaemon: (noDaemon: boolean) => void;
   setExtraArgs: (args: string) => void;
   setCustomTasks: (tasks: string) => void;
+  setIosScheme: (scheme: string) => void;
+  setIosConfiguration: (config: string) => void;
+  setIosExportMethod: (method: IosExportMethod) => void;
+  setIosTeamId: (teamId: string) => void;
+  setFlutterFlavor: (flavor: string) => void;
+  setFlutterExportMethod: (method: FlutterExportMethod) => void;
+  setFlutterSplitPerAbi: (split: boolean) => void;
 
   startBuild: () => Promise<void>;
   runGradleTask: (fullTask: string) => Promise<void>;
+  runIosAction: (action: IosBuildRequest["action"]) => Promise<void>;
+  runFlutterAction: (action: FlutterBuildRequest["action"]) => Promise<void>;
   cancelBuild: () => Promise<void>;
   stopDaemons: () => Promise<void>;
   fetchGradleTasks: (force?: boolean) => Promise<void>;
@@ -109,6 +138,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
     recentProjects: [],
     customJavaHome: null,
     customAndroidSdk: null,
+    customFlutterSdk: null,
   },
   envStatus: null,
   envLoading: false,
@@ -124,6 +154,15 @@ export const useAppStore = create<AppStore>((set, get) => ({
   noDaemon: false,
   extraArgs: "",
   customTasks: "",
+
+  iosSigningIdentities: [],
+  iosScheme: "",
+  iosConfiguration: "Release",
+  iosExportMethod: "development",
+  iosTeamId: "",
+  flutterFlavor: "",
+  flutterExportMethod: "development",
+  flutterSplitPerAbi: false,
 
   buildState: "idle",
   activeBuildId: null,
@@ -191,12 +230,13 @@ export const useAppStore = create<AppStore>((set, get) => ({
     }
   },
 
-  saveEnv: async (javaHome, androidSdk) => {
+  saveEnv: async (javaHome, androidSdk, flutterSdk) => {
     set({ envLoading: true });
     try {
       const [cfg, env] = await api.saveEnvConfig(
         javaHome,
         androidSdk,
+        flutterSdk,
         get().currentProject?.path ?? null,
       );
       set({ config: cfg, envStatus: env, envModalOpen: false });
@@ -212,8 +252,20 @@ export const useAppStore = create<AppStore>((set, get) => ({
     set({ config: cfg, envStatus: env });
   },
 
+  refreshIosIdentities: async () => {
+    try {
+      const ids = await api.listIosSigningIdentities();
+      set((prev) => ({
+        iosSigningIdentities: ids,
+        ...(!prev.iosTeamId && ids[0]?.teamId ? { iosTeamId: ids[0].teamId } : {}),
+      }));
+    } catch {
+      // Ignore on non-macOS
+    }
+  },
+
   importProjectViaDialog: async () => {
-    const dir = await api.pickDirectory("选择 Android 项目根目录");
+    const dir = await api.pickDirectory("选择 Android / iOS / Flutter 项目根目录");
     if (!dir) return;
     await get().openProject(dir);
   },
@@ -228,17 +280,36 @@ export const useAppStore = create<AppStore>((set, get) => ({
       const info = await api.openAndroidProject(path);
       const cfg = await api.getAppConfig();
       const firstMod = info.modules[0];
+      const iosMeta = info.ios ?? info.flutter?.iosMeta ?? null;
+      const defaultScheme = iosMeta?.schemes[0] ?? "";
+      const defaultConfig =
+        iosMeta?.configurations.find((c) => c.toLowerCase() === "release") ??
+        iosMeta?.configurations[0] ??
+        "Release";
+      const existingIdentities = get().iosSigningIdentities;
+      const defaultTeam =
+        iosMeta?.detectedTeamId ??
+        existingIdentities.find((id) => id.teamId)?.teamId ??
+        "";
+
       set({
         currentProject: info,
         config: cfg,
         selectedModule: firstMod?.name ?? ":app",
         selectedVariant: pickDefaultVariant(firstMod?.variants ?? ["debug", "release"]),
+        iosScheme: defaultScheme,
+        iosConfiguration: defaultConfig,
+        iosTeamId: defaultTeam,
+        flutterFlavor: info.flutter?.flavors[0] ?? "",
         artifacts: [],
         buildState: "idle",
         lastDurationMs: null,
         currentTaskHint: null,
       });
       await get().refreshEnv(info.path);
+      if (info.projectKind === "ios" || info.projectKind === "flutter") {
+        void get().refreshIosIdentities();
+      }
     } catch (err) {
       get().showToast("error", String(err));
     } finally {
@@ -321,6 +392,13 @@ export const useAppStore = create<AppStore>((set, get) => ({
   setNoDaemon: (noDaemon) => set({ noDaemon }),
   setExtraArgs: (args) => set({ extraArgs: args }),
   setCustomTasks: (tasks) => set({ customTasks: tasks }),
+  setIosScheme: (scheme) => set({ iosScheme: scheme }),
+  setIosConfiguration: (configuration) => set({ iosConfiguration: configuration }),
+  setIosExportMethod: (method) => set({ iosExportMethod: method }),
+  setIosTeamId: (teamId) => set({ iosTeamId: teamId }),
+  setFlutterFlavor: (flavor) => set({ flutterFlavor: flavor }),
+  setFlutterExportMethod: (method) => set({ flutterExportMethod: method }),
+  setFlutterSplitPerAbi: (split) => set({ flutterSplitPerAbi: split }),
 
   startBuild: async () => {
     const state = get();
@@ -411,6 +489,118 @@ export const useAppStore = create<AppStore>((set, get) => ({
         noDaemon: state.noDaemon,
         extraArgs: state.extraArgs,
         customTasks: fullTask,
+      });
+      set({ activeBuildId: buildId });
+    } catch (err) {
+      set({
+        buildState: "failed",
+        activeBuildId: null,
+        buildStartedAt: null,
+        currentTaskHint: null,
+        runningTaskName: null,
+      });
+      get().showToast("error", String(err));
+    }
+  },
+
+  runIosAction: async (action) => {
+    const state = get();
+    if (!state.currentProject || !state.currentProject.ios) {
+      state.showToast("error", "当前项目不是 iOS 工程");
+      return;
+    }
+    if (state.buildState === "running") {
+      state.showToast("error", "当前已有任务正在运行，请先中断后再执行");
+      return;
+    }
+
+    const ios = state.currentProject.ios;
+    const scheme = state.iosScheme || ios.schemes[0] || state.currentProject.name;
+    const actionLabel =
+      action === "export_ipa"
+        ? `iOS 打包导出 .ipa (${scheme})`
+        : action === "archive"
+          ? `iOS 归档 .xcarchive (${scheme})`
+          : action === "pod_install"
+            ? "pod install"
+            : `xcodebuild clean (${scheme})`;
+
+    set({
+      logs: [],
+      artifacts: [],
+      buildState: "running",
+      buildStartedAt: Date.now(),
+      lastDurationMs: null,
+      currentTaskHint: actionLabel,
+      runningTaskName: action,
+    });
+
+    try {
+      const buildId = await api.startIosBuild({
+        projectPath: state.currentProject.path,
+        action,
+        workspacePath: ios.workspacePath,
+        xcodeprojPath: ios.xcodeprojPath,
+        scheme,
+        configuration: state.iosConfiguration || "Release",
+        exportMethod: state.iosExportMethod,
+        teamId: state.iosTeamId.trim() || null,
+        cleanFirst: state.cleanBuild && (action === "export_ipa" || action === "archive"),
+        extraArgs: state.extraArgs,
+      });
+      set({ activeBuildId: buildId });
+    } catch (err) {
+      set({
+        buildState: "failed",
+        activeBuildId: null,
+        buildStartedAt: null,
+        currentTaskHint: null,
+        runningTaskName: null,
+      });
+      get().showToast("error", String(err));
+    }
+  },
+
+  runFlutterAction: async (action) => {
+    const state = get();
+    if (!state.currentProject || state.currentProject.projectKind !== "flutter") {
+      state.showToast("error", "当前项目不是 Flutter 工程");
+      return;
+    }
+    if (state.buildState === "running") {
+      state.showToast("error", "当前已有任务正在运行，请先中断后再执行");
+      return;
+    }
+
+    const labelMap: Record<FlutterBuildRequest["action"], string> = {
+      apk_release: "flutter build apk --release",
+      apk_debug: "flutter build apk --debug",
+      aab_release: "flutter build appbundle --release",
+      ipa: `flutter build ipa --export-method ${state.flutterExportMethod}`,
+      clean: "flutter clean",
+      pub_get: "flutter pub get",
+      pod_install: "pod install (ios)",
+    };
+
+    set({
+      logs: [],
+      artifacts: [],
+      buildState: "running",
+      buildStartedAt: Date.now(),
+      lastDurationMs: null,
+      currentTaskHint: labelMap[action],
+      runningTaskName: action,
+    });
+
+    try {
+      const buildId = await api.startFlutterBuild({
+        projectPath: state.currentProject.path,
+        action,
+        flavor: state.flutterFlavor.trim() || null,
+        exportMethod: action === "ipa" ? state.flutterExportMethod : null,
+        splitPerAbi: state.flutterSplitPerAbi,
+        cleanFirst: state.cleanBuild,
+        extraArgs: state.extraArgs,
       });
       set({ activeBuildId: buildId });
     } catch (err) {

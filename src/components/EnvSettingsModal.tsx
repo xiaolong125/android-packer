@@ -40,6 +40,7 @@ export function EnvSettingsModal() {
 
   const [javaInput, setJavaInput] = useState("");
   const [sdkInput, setSdkInput] = useState("");
+  const [flutterInput, setFlutterInput] = useState("");
   const [jdkMajor, setJdkMajor] = useState<number>(17);
   const [installingTarget, setInstallingTarget] = useState<"jdk" | "cmdline-tools" | null>(null);
   const [progress, setProgress] = useState<ToolchainProgressEvent | null>(null);
@@ -48,8 +49,9 @@ export function EnvSettingsModal() {
     if (envModalOpen) {
       setJavaInput(config.customJavaHome ?? "");
       setSdkInput(config.customAndroidSdk ?? "");
+      setFlutterInput(config.customFlutterSdk ?? "");
     }
-  }, [envModalOpen, config.customJavaHome, config.customAndroidSdk]);
+  }, [envModalOpen, config.customJavaHome, config.customAndroidSdk, config.customFlutterSdk]);
 
   useEffect(() => {
     let unlisten: (() => void) | null = null;
@@ -142,7 +144,24 @@ export function EnvSettingsModal() {
     priority: 20,
   });
 
+  const handleDropFlutter = useCallback(
+    async (paths: string[]) => {
+      const first = paths[0];
+      if (!first) return;
+      const info = await api.inspectDroppedPath(first);
+      const target = info.isDir ? info.path : info.parent ?? info.path;
+      setFlutterInput(target);
+      showToast("info", `已拖入 Flutter SDK 路径：${target}`);
+    },
+    [showToast],
+  );
+
   const sdkDrop = useDropZone("env-sdk", handleDropSdk, {
+    enabled: envModalOpen,
+    priority: 20,
+  });
+
+  const flutterDrop = useDropZone("env-flutter", handleDropFlutter, {
     enabled: envModalOpen,
     priority: 20,
   });
@@ -155,6 +174,11 @@ export function EnvSettingsModal() {
   const pickSdkDir = async () => {
     const dir = await api.pickDirectory("选择 Android SDK 根目录");
     if (dir) setSdkInput(dir);
+  };
+
+  const pickFlutterDir = async () => {
+    const dir = await api.pickDirectory("选择 Flutter SDK 根目录（包含 bin/flutter）");
+    if (dir) setFlutterInput(dir);
   };
 
   return (
@@ -262,6 +286,53 @@ export function EnvSettingsModal() {
                   一键下载 Command-line Tools
                 </button>
               )}
+            </div>
+
+            {/* Flutter SDK status */}
+            <div className="rounded-lg border border-slate-800 bg-[#0b0f16] p-3">
+              <div className="mb-1 flex items-center justify-between">
+                <span className="text-xs font-medium text-slate-300">Flutter SDK</span>
+                {envStatus?.flutterPath ? (
+                  <span className="flex items-center gap-1 text-[11px] text-emerald-400">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    {envStatus.flutterVersion ? `v${envStatus.flutterVersion}` : "就绪"}
+                  </span>
+                ) : (
+                  <span className="text-[11px] text-slate-500">未检测到（打包 Flutter 时需要）</span>
+                )}
+              </div>
+              <div className="font-mono-code break-all text-[11px] text-slate-400">
+                {envStatus?.flutterPath ?? "可在下方手动指定或拖入 Flutter SDK 目录"}
+              </div>
+              {envStatus?.flutterSource && (
+                <div className="mt-1 text-[10px] text-slate-500">
+                  来源：{envStatus.flutterSource}
+                </div>
+              )}
+            </div>
+
+            {/* Xcode / CocoaPods status */}
+            <div className="rounded-lg border border-slate-800 bg-[#0b0f16] p-3">
+              <div className="mb-1 flex items-center justify-between">
+                <span className="text-xs font-medium text-slate-300">iOS 工具链（Xcode / Pod）</span>
+                {envStatus?.xcodeVersion ? (
+                  <span className="flex items-center gap-1 text-[11px] text-emerald-400">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    {envStatus.xcodeVersion}
+                  </span>
+                ) : (
+                  <span className="text-[11px] text-slate-500">
+                    {envStatus?.hostOs === "macos" ? "未检测到 Xcode" : "仅支持 macOS"}
+                  </span>
+                )}
+              </div>
+              <div className="font-mono-code break-all text-[11px] text-slate-400">
+                {envStatus?.podPath
+                  ? `CocoaPods: ${envStatus.podPath}`
+                  : envStatus?.hostOs === "macos"
+                    ? "未检测到 CocoaPods（纯 SPM 项目无需安装）"
+                    : "Windows 下支持打包 Android 与 Flutter Android"}
+              </div>
             </div>
           </div>
 
@@ -531,6 +602,53 @@ export function EnvSettingsModal() {
                 )}
               </div>
             </div>
+
+            <div
+              {...flutterDrop.dropZoneProps}
+              className={`rounded-lg border p-2.5 transition ${
+                flutterDrop.isOver
+                  ? "border-cyan-400 bg-cyan-500/12 ring-2 ring-cyan-500/30"
+                  : flutterDrop.isDragging
+                    ? "border-dashed border-slate-600 bg-slate-900/60"
+                    : "border-transparent p-0"
+              }`}
+            >
+              <div className="mb-1 flex items-center justify-between">
+                <label className="block text-xs font-medium text-slate-300">
+                  自定义 Flutter SDK 路径（留空则自动探测）
+                </label>
+                <span className="flex items-center gap-1 text-[10px] text-slate-500">
+                  <Upload className="h-3 w-3" />
+                  支持直接拖入文件夹
+                </span>
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={flutterInput}
+                  onChange={(e) => setFlutterInput(e.target.value)}
+                  placeholder="选择或拖入 Flutter SDK 根目录（含 bin/flutter）"
+                  className="font-mono-code h-9 flex-1 rounded-lg border border-slate-700/80 bg-[#0b0f16] px-3 text-xs text-slate-200 placeholder-slate-600 outline-none focus:border-cyan-500"
+                />
+                <button
+                  type="button"
+                  onClick={pickFlutterDir}
+                  className="flex h-9 items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-3 text-xs text-slate-200 hover:bg-slate-700"
+                >
+                  <FolderSearch className="h-3.5 w-3.5" />
+                  浏览
+                </button>
+                {flutterInput && (
+                  <button
+                    type="button"
+                    onClick={() => setFlutterInput("")}
+                    className="h-9 rounded-lg border border-slate-800 px-2.5 text-xs text-slate-400 hover:text-slate-200"
+                  >
+                    清空
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
         </div>
 
@@ -557,7 +675,9 @@ export function EnvSettingsModal() {
             <button
               type="button"
               disabled={envLoading}
-              onClick={() => saveEnv(javaInput || null, sdkInput || null)}
+              onClick={() =>
+                saveEnv(javaInput || null, sdkInput || null, flutterInput || null)
+              }
               className="liquid-pill-active rounded-lg px-4 py-1.5 text-xs font-medium text-white hover:brightness-110 disabled:opacity-50"
             >
               保存并应用

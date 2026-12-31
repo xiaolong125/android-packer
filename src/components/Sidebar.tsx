@@ -97,7 +97,19 @@ function SortableProjectRow({
         />
 
         <div className="relative z-10 min-w-0 flex-1">
-          <div className="truncate text-sm font-medium">{project.name}</div>
+          <div className="flex items-center gap-1.5">
+            <span className="truncate text-sm font-medium">{project.name}</span>
+            {project.kind === "ios" && (
+              <span className="shrink-0 rounded bg-sky-500/15 px-1.5 py-0.2 text-[10px] font-medium text-sky-300">
+                iOS
+              </span>
+            )}
+            {project.kind === "flutter" && (
+              <span className="shrink-0 rounded bg-cyan-500/15 px-1.5 py-0.2 text-[10px] font-medium text-cyan-300">
+                Flutter
+              </span>
+            )}
+          </div>
           <div className="mt-0.5 truncate text-xs text-slate-500">{project.path}</div>
         </div>
 
@@ -171,7 +183,7 @@ export function Sidebar() {
             <h1 className="truncate text-[15px] font-semibold tracking-tight text-slate-100">
               Android Packer
             </h1>
-            <p className="truncate text-xs text-slate-400">独立打包工具 · v0.1</p>
+            <p className="truncate text-xs text-slate-400">多端打包工具 · v0.2</p>
           </div>
         </div>
 
@@ -222,10 +234,10 @@ export function Sidebar() {
           className="liquid-pill-active flex w-full items-center justify-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <FolderPlus className="h-4.5 w-4.5" />
-          导入 Android 项目
+          导入项目
         </motion.button>
         <div className="mt-2 text-center text-xs text-slate-500">
-          支持拖入项目文件夹 · 列表可拖拽排序
+          支持 Android / iOS / Flutter 拖入
         </div>
       </div>
 
