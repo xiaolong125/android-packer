@@ -48,6 +48,45 @@ body,
   font-variant-numeric: tabular-nums;
 }
 
+/* Crisp desktop keyboard focus ring (Apple HIG accessibility) */
+:focus-visible {
+  outline: 2px solid rgba(52, 211, 153, 0.72);
+  outline-offset: 2px;
+}
+
+html[data-theme="light"] :focus-visible {
+  outline-color: rgba(5, 150, 105, 0.75);
+}
+
+/* Respect macOS / Windows Reduce Transparency accessibility setting */
+@media (prefers-reduced-transparency: reduce) {
+  .liquid-glass,
+  .liquid-glass-subtle {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: #111622 !important;
+  }
+  html[data-theme="light"] .liquid-glass,
+  html[data-theme="light"] .liquid-glass-subtle {
+    background: #f8fafc !important;
+  }
+}
+
+/* macOS calm toolbar ghost button */
+.toolbar-ghost {
+  background: transparent;
+  border: 1px solid transparent;
+  transition: background-color 160ms var(--ease-apple), color 160ms var(--ease-apple), border-color 160ms var(--ease-apple);
+}
+
+.toolbar-ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+html[data-theme="light"] .toolbar-ghost:hover:not(:disabled) {
+  background: rgba(15, 23, 42, 0.065);
+}
+
 /* Apple Liquid Glass translucent surfaces */
 .liquid-glass {
   background: linear-gradient(

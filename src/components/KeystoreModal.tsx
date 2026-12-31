@@ -100,6 +100,16 @@ export function KeystoreModal() {
     [showToast],
   );
 
+  // Close on Escape key
+  useEffect(() => {
+    if (!jksModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !loading) setJksModalOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [jksModalOpen, loading, setJksModalOpen]);
+
   // Auto-detect project signing configs when modal opens
   useEffect(() => {
     if (!jksModalOpen || !currentProject) {
@@ -331,6 +341,9 @@ export function KeystoreModal() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2, ease: APPLE_EASE }}
+          onClick={() => {
+            if (!loading) setJksModalOpen(false);
+          }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-md"
         >
           <motion.div
@@ -339,6 +352,7 @@ export function KeystoreModal() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 8 }}
             transition={SPRING_GENTLE}
+            onClick={(e) => e.stopPropagation()}
             className="liquid-glass flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-white/12 text-sm"
           >
             {/* Header */}

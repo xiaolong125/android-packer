@@ -497,6 +497,18 @@ export function GradleTasksPanel() {
                                     <span className="font-mono-code min-w-0 flex-1 truncate text-[13px]">
                                       {task.name}
                                     </span>
+                                    {viewMode === "common" &&
+                                      (group.name === "APK 打包" || group.name === "AAB 打包") && (
+                                        <span
+                                          className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
+                                            group.name === "AAB 打包"
+                                              ? "bg-violet-500/15 text-violet-300"
+                                              : "bg-emerald-500/15 text-emerald-300"
+                                          }`}
+                                        >
+                                          {group.name === "AAB 打包" ? "AAB" : "APK"}
+                                        </span>
+                                      )}
                                     <motion.button
                                       whileTap={{ scale: 0.9 }}
                                       transition={SPRING_SNAPPY}
@@ -507,9 +519,10 @@ export function GradleTasksPanel() {
                                         void runGradleTask(task.fullTask);
                                       }}
                                       title={`运行 ${task.fullTask}`}
+                                      aria-label={`运行 ${task.fullTask}`}
                                       className={`rounded-md p-1.5 text-emerald-400 transition hover:bg-emerald-500/20 disabled:opacity-30 ${
                                         viewMode === "common"
-                                          ? "opacity-80 group-hover:opacity-100"
+                                          ? "opacity-85 group-hover:opacity-100"
                                           : "opacity-0 group-hover:opacity-100"
                                       }`}
                                     >

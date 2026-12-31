@@ -54,6 +54,15 @@ export function EnvSettingsModal() {
   }, [envModalOpen, config.customJavaHome, config.customAndroidSdk, config.customFlutterSdk]);
 
   useEffect(() => {
+    if (!envModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !installingTarget) setEnvModalOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [envModalOpen, installingTarget, setEnvModalOpen]);
+
+  useEffect(() => {
     let unlisten: (() => void) | null = null;
     api
       .onToolchainProgress((ev) => {
@@ -190,6 +199,9 @@ export function EnvSettingsModal() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2, ease: APPLE_EASE }}
+          onClick={() => {
+            if (!installingTarget) setEnvModalOpen(false);
+          }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-md"
         >
           <motion.div
@@ -198,6 +210,7 @@ export function EnvSettingsModal() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 8 }}
             transition={SPRING_GENTLE}
+            onClick={(e) => e.stopPropagation()}
             className="liquid-glass flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-white/12 text-sm"
           >
             {/* Header */}
