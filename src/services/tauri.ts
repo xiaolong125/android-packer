@@ -6,6 +6,11 @@ import type {
   BuildFinishedEvent,
   BuildLogEvent,
   BuildRequest,
+  DiskEntryItem,
+  DiskQuickTarget,
+  DiskScanProgressEvent,
+  DiskScanRequest,
+  DiskScanResult,
   DroppedPathInfo,
   EnvStatus,
   FlutterBuildRequest,
@@ -101,6 +106,21 @@ export const api = {
   inspectJks: (request: JksInspectRequest) =>
     invoke<JksInfoResult>("inspect_jks", { request }),
 
+  getDiskQuickTargets: (androidSdk?: string | null) =>
+    invoke<DiskQuickTarget[]>("get_disk_quick_targets", { androidSdk: androidSdk ?? null }),
+
+  startDiskScan: (request: DiskScanRequest) =>
+    invoke<DiskScanResult>("start_disk_scan", { request }),
+
+  cancelDiskScan: (scanId: string) =>
+    invoke<boolean>("cancel_disk_scan", { scanId }),
+
+  getDiskChildren: (scanId: string, dirPath: string) =>
+    invoke<DiskEntryItem[]>("get_disk_children", { scanId, dirPath }),
+
+  trashDiskItem: (path: string) =>
+    invoke<void>("trash_disk_item", { path }),
+
   pickDirectory: async (title: string): Promise<string | null> => {
     const selected = await open({
       directory: true,
@@ -137,4 +157,7 @@ export const api = {
 
   onToolchainProgress: (handler: (event: ToolchainProgressEvent) => void): Promise<UnlistenFn> =>
     listen<ToolchainProgressEvent>("toolchain:progress", (e) => handler(e.payload)),
+
+  onDiskProgress: (handler: (event: DiskScanProgressEvent) => void): Promise<UnlistenFn> =>
+    listen<DiskScanProgressEvent>("disk:progress", (e) => handler(e.payload)),
 };

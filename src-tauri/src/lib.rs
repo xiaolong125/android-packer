@@ -2,6 +2,7 @@ mod commands;
 mod core;
 mod models;
 
+use core::disk_scanner::DiskScanManager;
 use core::gradle_runner::BuildManager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -10,6 +11,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .manage(BuildManager::default())
+        .manage(DiskScanManager::default())
         .invoke_handler(tauri::generate_handler![
             commands::project::get_app_config,
             commands::project::inspect_dropped_path,
@@ -32,6 +34,11 @@ pub fn run() {
             commands::build::reveal_in_folder,
             commands::keystore::generate_jks,
             commands::keystore::inspect_jks,
+            commands::disk::get_disk_quick_targets,
+            commands::disk::start_disk_scan,
+            commands::disk::cancel_disk_scan,
+            commands::disk::get_disk_children,
+            commands::disk::trash_disk_item,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

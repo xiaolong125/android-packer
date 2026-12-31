@@ -290,3 +290,63 @@ pub struct FlutterBuildRequest {
     pub clean_first: bool,
     pub extra_args: String,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DiskQuickTarget {
+    pub id: String,
+    pub label: String,
+    pub path: String,
+    pub description: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DiskScanRequest {
+    pub root_path: String,
+    pub min_size_bytes: u64,
+    pub max_results: usize,
+    #[serde(default)]
+    pub skip_hidden: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DiskEntryItem {
+    pub path: String,
+    pub name: String,
+    pub parent_path: String,
+    pub size_bytes: u64,
+    pub own_bytes: u64,
+    pub is_dir: bool,
+    pub file_count: u64,
+    pub modified_at: i64,
+    pub extension: Option<String>,
+    pub percent_of_root: f32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DiskScanProgressEvent {
+    pub scan_id: String,
+    pub scanned_files: u64,
+    pub scanned_dirs: u64,
+    pub total_bytes: u64,
+    pub current_path: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DiskScanResult {
+    pub scan_id: String,
+    pub root_path: String,
+    pub total_bytes: u64,
+    pub total_files: u64,
+    pub total_dirs: u64,
+    pub skipped_errors: u64,
+    pub duration_ms: u64,
+    pub cancelled: bool,
+    pub direct_children: Vec<DiskEntryItem>,
+    pub top_dirs: Vec<DiskEntryItem>,
+    pub top_files: Vec<DiskEntryItem>,
+}

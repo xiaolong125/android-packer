@@ -1,6 +1,6 @@
 import { useCallback, useEffect } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { FolderPlus, KeyRound, Package, Upload, X } from "lucide-react";
+import { FolderPlus, HardDrive, KeyRound, Package, Upload, X } from "lucide-react";
 import { Sidebar } from "./components/Sidebar";
 import { BuildToolbar } from "./components/BuildToolbar";
 import { LogTerminal } from "./components/LogTerminal";
@@ -9,7 +9,8 @@ import { GradleTasksPanel } from "./components/GradleTasksPanel";
 import { IosTasksPanel } from "./components/IosTasksPanel";
 import { FlutterTasksPanel } from "./components/FlutterTasksPanel";
 import { EnvSettingsModal } from "./components/EnvSettingsModal";
-import { KeystoreModal } from "./components/KeystoreModal";
+import { KeystorePage } from "./components/KeystorePage";
+import { LargeFileFinderPage } from "./components/LargeFileFinderPage";
 import { useAppStore } from "./store/useAppStore";
 import { api } from "./services/tauri";
 import { useDropZone, useNativeDropListener } from "./hooks/useNativeDrop";
@@ -20,14 +21,14 @@ export default function App() {
   const {
     currentProject,
     envModalOpen,
-    jksModalOpen,
+    activeView,
     toast,
     initialize,
     appendLogs,
     handleBuildFinished,
     importProjectViaDialog,
     openProject,
-    setJksModalOpen,
+    setActiveView,
     showToast,
     clearToast,
   } = useAppStore();
@@ -55,7 +56,7 @@ export default function App() {
   );
 
   const projectDrop = useDropZone("main-project-drop", handleDropProject, {
-    enabled: !envModalOpen && !jksModalOpen,
+    enabled: !envModalOpen && activeView === "workspace",
     priority: 0,
     fallback: true,
   });
@@ -102,7 +103,11 @@ export default function App() {
         <Sidebar />
 
         <main className="relative flex min-w-0 flex-1 flex-col">
-          {currentProject ? (
+          {activeView === "keystore" ? (
+            <KeystorePage />
+          ) : activeView === "large-files" ? (
+            <LargeFileFinderPage />
+          ) : currentProject ? (
             <>
               <BuildToolbar />
               <div className="flex min-h-0 flex-1 overflow-hidden">
@@ -146,14 +151,14 @@ export default function App() {
                 className="relative mt-3 max-w-lg text-sm leading-relaxed text-slate-400"
               >
                 导入或直接拖入本地 Android、iOS（Swift/OC）或 Flutter 工程目录，即可一键打包
-                APK / AAB / IPA、实时查看与中断构建日志、快速定位输出包，并内置 JKS 证书与便携 JDK 工具。
+                APK / AAB / IPA、实时查看与中断构建日志、快速定位输出包，并内置 JKS 证书与大文件查找工具。
               </motion.p>
 
               <motion.div
                 initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.55, delay: 0.24, ease: APPLE_EASE }}
-                className="relative mt-7 flex items-center gap-3.5"
+                className="relative mt-7 flex flex-wrap items-center justify-center gap-3.5"
               >
                 <motion.button
                   whileHover={{ scale: 1.02 }}
@@ -163,17 +168,27 @@ export default function App() {
                   className="liquid-pill-active flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold text-white transition hover:brightness-110"
                 >
                   <FolderPlus className="h-4.5 w-4.5" />
-                  导入 Android 项目
+                  导入项目
                 </motion.button>
                 <motion.button
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.97 }}
                   transition={SPRING_SNAPPY}
-                  onClick={() => setJksModalOpen(true)}
+                  onClick={() => setActiveView("keystore")}
                   className="liquid-glass-subtle flex items-center gap-2 rounded-xl border border-white/12 px-5 py-3 text-sm font-medium text-slate-200 transition hover:border-amber-400/40 hover:bg-amber-500/10 hover:text-amber-200"
                 >
                   <KeyRound className="h-4.5 w-4.5 text-amber-400" />
                   生成 / 查看 JKS
+                </motion.button>
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.97 }}
+                  transition={SPRING_SNAPPY}
+                  onClick={() => setActiveView("large-files")}
+                  className="liquid-glass-subtle flex items-center gap-2 rounded-xl border border-white/12 px-5 py-3 text-sm font-medium text-slate-200 transition hover:border-sky-400/40 hover:bg-sky-500/10 hover:text-sky-200"
+                >
+                  <HardDrive className="h-4.5 w-4.5 text-sky-400" />
+                  大文件查找
                 </motion.button>
               </motion.div>
 
@@ -251,7 +266,6 @@ export default function App() {
         </main>
 
         <EnvSettingsModal />
-        <KeystoreModal />
       </div>
     </MotionConfig>
   );

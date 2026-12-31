@@ -18,6 +18,7 @@ import NumberFlow from "@number-flow/react";
 import {
   FolderPlus,
   FolderGit2,
+  HardDrive,
   KeyRound,
   Settings2,
   Trash2,
@@ -144,13 +145,14 @@ export function Sidebar() {
     currentProject,
     envStatus,
     buildState,
+    activeView,
     theme,
     importProjectViaDialog,
     openProject,
     removeRecentProject,
     reorderRecentProjects,
     setEnvModalOpen,
-    setJksModalOpen,
+    setActiveView,
     toggleTheme,
   } = useAppStore();
 
@@ -289,8 +291,14 @@ export function Sidebar() {
                   <SortableProjectRow
                     key={proj.path}
                     project={proj}
-                    active={currentProject?.path === proj.path}
-                    onSelect={() => openProject(proj.path)}
+                    active={activeView === "workspace" && currentProject?.path === proj.path}
+                    onSelect={() => {
+                      if (currentProject?.path === proj.path) {
+                        setActiveView("workspace");
+                      } else {
+                        void openProject(proj.path);
+                      }
+                    }}
                     onRemove={() => removeRecentProject(proj.path)}
                   />
                 ))}
@@ -301,44 +309,68 @@ export function Sidebar() {
       </div>
 
       {/* Bottom Toolbox & Environment Status */}
-      <div className="space-y-2 border-t border-white/[0.06] p-3">
+      <div className="space-y-1.5 border-t border-white/[0.06] p-3">
+        <div className="px-2 pb-1 text-[11px] font-medium tracking-wider text-slate-500 uppercase">
+          实用工具
+        </div>
+
         <motion.button
           whileTap={{ scale: 0.985 }}
           transition={SPRING_SNAPPY}
-          onClick={() => setJksModalOpen(true)}
-          className="toolbar-ghost flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-200 hover:text-amber-300"
+          onClick={() => setActiveView("large-files")}
+          className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+            activeView === "large-files"
+              ? "bg-sky-500/15 text-sky-300 ring-1 ring-sky-400/35"
+              : "toolbar-ghost text-slate-200 hover:text-sky-300"
+          }`}
         >
-          <KeyRound className="h-4.5 w-4.5 text-amber-400" />
-          <span>生成 / 查看 JKS 证书</span>
+          <HardDrive className="h-4.5 w-4.5 text-sky-400" />
+          <span>大文件查找</span>
         </motion.button>
 
         <motion.button
           whileTap={{ scale: 0.985 }}
           transition={SPRING_SNAPPY}
-          onClick={() => setEnvModalOpen(true)}
-          className={`flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-left transition ${
-            envAllOk
-              ? "liquid-glass-subtle border-white/[0.08] text-slate-200 hover:border-white/15"
-              : "border-amber-500/40 bg-amber-500/12 text-amber-200 hover:bg-amber-500/18"
+          onClick={() => setActiveView("keystore")}
+          className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+            activeView === "keystore"
+              ? "bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/35"
+              : "toolbar-ghost text-slate-200 hover:text-amber-300"
           }`}
         >
-          <div className="flex min-w-0 items-center gap-2.5">
-            {envAllOk ? (
-              <CheckCircle2 className="h-4.5 w-4.5 shrink-0 text-emerald-400" />
-            ) : (
-              <AlertTriangle className="h-4.5 w-4.5 shrink-0 text-amber-400" />
-            )}
-            <div className="min-w-0">
-              <div className="truncate text-sm font-medium">
-                {shortJdkVersion} · {sdkOk ? "SDK 就绪" : "缺少 SDK"}
-              </div>
-              <div className="mt-0.5 truncate text-xs text-slate-400">
-                环境配置与工具链下载
+          <KeyRound className="h-4.5 w-4.5 text-amber-400" />
+          <span>生成 / 查看 JKS 证书</span>
+        </motion.button>
+
+        <div className="pt-1">
+          <motion.button
+            whileTap={{ scale: 0.985 }}
+            transition={SPRING_SNAPPY}
+            onClick={() => setEnvModalOpen(true)}
+            className={`flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-left transition ${
+              envAllOk
+                ? "liquid-glass-subtle border-white/[0.08] text-slate-200 hover:border-white/15"
+                : "border-amber-500/40 bg-amber-500/12 text-amber-200 hover:bg-amber-500/18"
+            }`}
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              {envAllOk ? (
+                <CheckCircle2 className="h-4.5 w-4.5 shrink-0 text-emerald-400" />
+              ) : (
+                <AlertTriangle className="h-4.5 w-4.5 shrink-0 text-amber-400" />
+              )}
+              <div className="min-w-0">
+                <div className="truncate text-sm font-medium">
+                  {shortJdkVersion} · {sdkOk ? "SDK 就绪" : "缺少 SDK"}
+                </div>
+                <div className="mt-0.5 truncate text-xs text-slate-400">
+                  环境配置与工具链下载
+                </div>
               </div>
             </div>
-          </div>
-          <Settings2 className="h-4 w-4 shrink-0 text-slate-400" />
-        </motion.button>
+            <Settings2 className="h-4 w-4 shrink-0 text-slate-400" />
+          </motion.button>
+        </div>
       </div>
     </aside>
   );

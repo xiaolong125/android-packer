@@ -1,5 +1,6 @@
 pub mod artifact_scanner;
 pub mod config;
+pub mod disk_scanner;
 pub mod env_detector;
 pub mod gradle_parser;
 pub mod gradle_runner;

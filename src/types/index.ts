@@ -240,3 +240,54 @@ export interface FlutterBuildRequest {
   cleanFirst: boolean;
   extraArgs: string;
 }
+
+export type ActiveView = "workspace" | "keystore" | "large-files";
+
+export interface DiskQuickTarget {
+  id: string;
+  label: string;
+  path: string;
+  description: string;
+}
+
+export interface DiskScanRequest {
+  rootPath: string;
+  minSizeBytes: number;
+  maxResults: number;
+  skipHidden: boolean;
+}
+
+export interface DiskEntryItem {
+  path: string;
+  name: string;
+  parentPath: string;
+  sizeBytes: number;
+  ownBytes: number;
+  isDir: boolean;
+  fileCount: number;
+  modifiedAt: number;
+  extension: string | null;
+  percentOfRoot: number;
+}
+
+export interface DiskScanProgressEvent {
+  scanId: string;
+  scannedFiles: number;
+  scannedDirs: number;
+  totalBytes: number;
+  currentPath: string;
+}
+
+export interface DiskScanResult {
+  scanId: string;
+  rootPath: string;
+  totalBytes: number;
+  totalFiles: number;
+  totalDirs: number;
+  skippedErrors: number;
+  durationMs: number;
+  cancelled: boolean;
+  directChildren: DiskEntryItem[];
+  topDirs: DiskEntryItem[];
+  topFiles: DiskEntryItem[];
+}

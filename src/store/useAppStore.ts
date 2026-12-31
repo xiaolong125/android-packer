@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { api } from "../services/tauri";
 import type {
+  ActiveView,
   AppConfig,
   BuildArtifact,
   BuildFinishedEvent,
@@ -61,7 +62,7 @@ interface AppStore {
   artifacts: BuildArtifact[];
 
   envModalOpen: boolean;
-  jksModalOpen: boolean;
+  activeView: ActiveView;
   gradleTasksPanelOpen: boolean;
   gradleTasksCache: Record<string, GradleTaskGroup[]>;
   gradleTasksLoading: boolean;
@@ -116,7 +117,7 @@ interface AppStore {
   clearLogs: () => void;
 
   setEnvModalOpen: (open: boolean) => void;
-  setJksModalOpen: (open: boolean) => void;
+  setActiveView: (view: ActiveView) => void;
   toggleTheme: () => void;
   showToast: (type: ToastMessage["type"], text: string) => void;
   clearToast: () => void;
@@ -173,7 +174,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
   artifacts: [],
 
   envModalOpen: false,
-  jksModalOpen: false,
+  activeView: "workspace",
   gradleTasksPanelOpen: true,
   gradleTasksCache: {},
   gradleTasksLoading: false,
@@ -295,6 +296,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
       set({
         currentProject: info,
         config: cfg,
+        activeView: "workspace",
         selectedModule: firstMod?.name ?? ":app",
         selectedVariant: pickDefaultVariant(firstMod?.variants ?? ["debug", "release"]),
         iosScheme: defaultScheme,
@@ -730,7 +732,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   clearLogs: () => set({ logs: [] }),
   setEnvModalOpen: (open) => set({ envModalOpen: open }),
-  setJksModalOpen: (open) => set({ jksModalOpen: open }),
+  setActiveView: (view) => set({ activeView: view }),
   toggleTheme: () =>
     set((prev) => {
       const next: ThemeMode = prev.theme === "dark" ? "light" : "dark";
